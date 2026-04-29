@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>دوز 6×6 حرفه‌ای</title>
+<style>
+:root{--bg1:#0f172a;--panel:rgba(15,23,42,.62);--text:#f8fafc;--x:#ef4444;--o:#06b6d4;--win:#22c55e;--shadow:0 18px 50px rgba(0,0,0,.28)}
+*{box-sizing:border-box} body{margin:0;min-height:100vh;font-family:tahoma,system-ui,sans-serif;background:radial-gradient(circle at top,#2563eb 0%,#0f172a 55%,#020617 100%);color:var(--text);display:flex;align-items:center;justify-content:center;padding:24px}
+.app{width:min(100%,760px);background:var(--panel);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.12);border-radius:24px;box-shadow:var(--shadow);padding:22px}
+.header{display:flex;flex-direction:column;gap:8px;align-items:center;text-align:center;margin-bottom:14px}
+h1{margin:0;font-size:clamp(24px,4vw,36px)}.subtitle{opacity:.88;font-size:14px}
+.scoreboard{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;margin:16px auto 8px;max-width:560px}
+.score-card{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:12px 14px;text-align:center}
+.score-card .name{font-size:14px;opacity:.9;margin-bottom:6px}.score-card .num{font-size:26px;font-weight:900}
+.vs{font-weight:900;opacity:.8}
+.controls{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center;margin:16px 0 8px}
+select,button{border:none;border-radius:14px;padding:12px 16px;font-size:16px;outline:none}
+select{background:rgba(255,255,255,.92);color:#111827;min-width:140px}
+button{cursor:pointer;font-weight:700;transition:.2s transform,.2s filter,.2s box-shadow}
+button.primary{background:linear-gradient(135deg,#22c55e,#86efac);color:#052e16;box-shadow:0 10px 24px rgba(34,197,94,.28)}
+button.secondary{background:linear-gradient(135deg,#38bdf8,#a5f3fc);color:#082f49;box-shadow:0 10px 24px rgba(56,189,248,.22)}
+button:hover{transform:translateY(-2px);filter:brightness(1.03)}
+#status{min-height:34px;margin:14px 0 18px;font-size:18px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:10px 14px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:14px}
+#board{display:grid;grid-template-columns:repeat(6,minmax(48px,1fr));gap:10px;max-width:480px;margin:0 auto}
+.cell{aspect-ratio:1;width:100%;border:none;border-radius:16px;background:linear-gradient(180deg,#ffffff,#e5e7eb);color:#111827;font-size:clamp(22px,4vw,32px);font-weight:900;cursor:pointer;box-shadow:0 8px 18px rgba(0,0,0,.18);transition:.15s transform,.15s box-shadow,.15s background}
+.cell:hover{transform:translateY(-2px) scale(1.04);box-shadow:0 12px 24px rgba(0,0,0,.24)}
+.cell.x{color:var(--x)} .cell.o{color:var(--o)}
+.cell.win{background:linear-gradient(135deg,#22c55e,#86efac)!important;color:#052e16!important;transform:scale(1.08)}
+.footer{margin-top:18px;text-align:center;opacity:.78;font-size:13px}
+@media (max-width:520px){.app{padding:16px;border-radius:18px}.scoreboard{grid-template-columns:1fr;gap:8px}.vs{display:none}#board{gap:8px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <h1>🎮 دوز 6×6</h1>
+    <div class="subtitle">چهار مهره پشت‌سرهم برای برد</div>
+  </div>
+
+  <div class="scoreboard">
+    <div class="score-card">
+      <div class="name">بازیکن X</div>
+      <div class="num" id="scoreX">0</div>
+    </div>
+    <div class="vs">VS</div>
+    <div class="score-card">
+      <div class="name">بازیکن O / کامپیوتر</div>
+      <div class="num" id="scoreO">0</div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <label>حالت بازی:</label>
+    <select id="mode">
+      <option value="1">یک نفره</option>
+      <option value="2">دو نفره</option>
+    </select>
+    <button class="primary" onclick="startGame()">شروع بازی</button>
+    <button class="secondary" onclick="resetScores()">ریست امتیاز</button>
+  </div>
+
+  <div id="status"></div>
+  <div id="board"></div>
+  <div class="footer">وحید شریف</div>
+</div>
+<script>
+const SIZE = 6, WIN_LENGTH = 4;
+let board = [], currentPlayer = 'X', gameActive = true, mode = 2, winningCells = [];
+let scoreX = 0, scoreO = 0;
+const statusDiv = document.getElementById('status');
+const boardDiv = document.getElementById('board');
+const scoreXDiv = document.getElementById('scoreX');
+const scoreODiv = document.getElementById('scoreO');
+function updateScores(){scoreXDiv.textContent=scoreX;scoreODiv.textContent=scoreO}
+function resetScores(){scoreX=0;scoreO=0;updateScores();startGame()}
+function startGame(){mode=document.getElementById('mode').value;board=Array(SIZE*SIZE).fill('');currentPlayer='X';gameActive=true;winningCells=[];statusDiv.textContent='نوبت بازیکن '+currentPlayer;drawBoard()}
+function drawBoard(){boardDiv.innerHTML='';board.forEach((cell,index)=>{const btn=document.createElement('button');btn.className='cell';if(cell==='X')btn.classList.add('x');if(cell==='O')btn.classList.add('o');if(winningCells.includes(index))btn.classList.add('win');btn.textContent=cell;btn.onclick=()=>handleClick(index);boardDiv.appendChild(btn)})}
+function handleClick(index){if(board[index]!==''||!gameActive)return;board[index]=currentPlayer;drawBoard();if(checkWin(index)){statusDiv.textContent='🎉 بازیکن '+currentPlayer+' برنده شد!';gameActive=false;if(currentPlayer==='X')scoreX++;else scoreO++;updateScores();drawBoard();return}if(!board.includes('')){statusDiv.textContent='🤝 مساوی!';gameActive=false;return}currentPlayer=currentPlayer==='X'?'O':'X';statusDiv.textContent='نوبت بازیکن '+currentPlayer;if(mode==1&&currentPlayer==='O'&&gameActive)setTimeout(computerMove,220)}
+function computerMove(){const move=getBestMove();handleClick(move)}
+function getBestMove(){const empty=getEmpty();for(const i of empty){board[i]='O';if(isWinAt(i,'O')){board[i]='';return i}board[i]=''}for(const i of empty){board[i]='X';if(isWinAt(i,'X')){board[i]='';return i}board[i]=''}for(const i of empty){if(strategicScore(i,'O')>=bestScore(empty,'O')){board[i]='';return i}}return pickBestByHeuristic(empty)}
+function bestScore(empty,player){let best=-Infinity;for(const i of empty){board[i]=player;const s=strategicScore(i,player);board[i]='';if(s>best)best=s}return best}
+function pickBestByHeuristic(empty){let best=-Infinity,choices=[];for(const i of empty){board[i]='O';const s=strategicScore(i,'O');board[i]='';if(s>best){best=s;choices=[i]}else if(s===best){choices.push(i)}}return choices[Math.floor(Math.random()*choices.length)]}
+function strategicScore(index,player){const row=Math.floor(index/SIZE),col=index%SIZE;let score=0;const dirs=[[0,1],[1,0],[1,1],[1,-1]];for(const [dr,dc] of dirs){score+=linePotential(row,col,dr,dc,player)}const centerBias=[14,15,20,21].includes(index)?3:0;return score+centerBias}
+function linePotential(r,c,dr,dc,player){let count=1,open=0;let rr=r,cc=c;for(const s of [1,-1]){rr=r;cc=c;let step=0;while(true){rr+=dr*s;cc+=dc*s;step++;if(rr<0||rr>=SIZE||cc<0||cc>=SIZE)break;const v=board[rr*SIZE+cc];if(v===player)count++;else if(v===''){open++;break}else break;if(step>5)break}}if(count>=4)return 1000;if(count===3&&open>=1)return 120;if(count===2&&open>=1)return 20;return open}
+function getEmpty(){return board.map((v,i)=>v===''?i:null).filter(v=>v!==null)}
+function isWinAt(index,player){const row=Math.floor(index/SIZE),col=index%SIZE;return dirWin(row,col,0,1,player)||dirWin(row,col,1,0,player)||dirWin(row,col,1,1,player)||dirWin(row,col,1,-1,player)}
+function dirWin(r,c,dr,dc,player){let count=1;count+=countDir(r,c,dr,dc,player);count+=countDir(r,c,-dr,-dc,player);return count>=WIN_LENGTH}
+function countDir(r,c,dr,dc,player){let n=0;while(true){r+=dr;c+=dc;if(r<0||r>=SIZE||c<0||c>=SIZE||board[r*SIZE+c]!==player)break;n++}return n}
+function checkWin(index){const row=Math.floor(index/SIZE),col=index%SIZE;const dirs=[[0,1],[1,0],[1,1],[1,-1]];for(const [dr,dc] of dirs){const line=collectLine(row,col,dr,dc);if(line.length>=WIN_LENGTH){winningCells=line.slice(0,WIN_LENGTH);return true}}return false}
+function collectLine(r,c,dr,dc){const player=currentPlayer;let cells=[r*SIZE+c];let rr=r,cc=c;while(true){rr+=dr;cc+=dc;if(rr<0||rr>=SIZE||cc<0||cc>=SIZE||board[rr*SIZE+cc]!==player)break;cells.push(rr*SIZE+cc)}rr=r;cc=c;while(true){rr-=dr;cc-=dc;if(rr<0||rr>=SIZE||cc<0||cc>=SIZE||board[rr*SIZE+cc]!==player)break;cells.unshift(rr*SIZE+cc)}return cells}
+updateScores();startGame();
+</script>
+</body>
+</html>
